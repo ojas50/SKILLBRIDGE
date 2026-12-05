@@ -1,14 +1,8 @@
 import { NextResponse } from "next/server";
-import { getLiveDataset } from "@/lib/live-data";
+import { getDistricts } from "@/lib/server-store";
 
-export const revalidate = 604800;
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const live = await getLiveDataset();
-  return NextResponse.json({
-    source: live.source,
-    generated_at: live.generated_at,
-    districts: live.districts,
-    total: live.districts.length
-  });
+  return NextResponse.json(await getDistricts());
 }

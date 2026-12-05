@@ -55,7 +55,7 @@ export default function CourseModal({
     setIsUpdating(true);
     try {
       const response = await fetch(
-        `http://localhost:8000/api/courses/${course.id}/update-status`,
+        `/api/courses/${course.id}/update-status`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { getLiveDataset } from "@/lib/live-data";
+import { getSkillGaps } from "@/lib/server-store";
 
-export const revalidate = 604800;
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const live = await getLiveDataset();
+  const data = await getSkillGaps();
   return NextResponse.json({
-    source: live.source,
-    generated_at: live.generated_at,
-    skill_gaps: live.skills,
-    total: live.skills.length
+    source: data.source,
+    generated_at: data.generated_at,
+    skill_gaps: data.skills,
+    total: data.total,
   });
 }

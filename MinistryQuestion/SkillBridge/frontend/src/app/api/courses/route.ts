@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { getLiveDataset } from "@/lib/live-data";
+import { getCourses } from "@/lib/server-store";
 
-export const revalidate = 604800;
+export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const live = await getLiveDataset();
-  return NextResponse.json({
-    source: live.source,
-    generated_at: live.generated_at,
-    courses: live.courses,
-    total: live.courses.length
-  });
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const search = searchParams.get("search") ?? undefined;
+  const status = searchParams.get("status") ?? undefined;
+
+  return NextResponse.json(await getCourses(search, status));
 }

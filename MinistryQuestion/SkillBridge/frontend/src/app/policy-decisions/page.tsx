@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { POLICY_DECISIONS_DATA, GovernmentPolicyAction } from "@/lib/intelligenceData";
 import EvidenceReasoningModal, { ReasoningChainData } from "@/components/EvidenceReasoningModal";
 import { Bot, Building2, Landmark, Zap, Search, Check, X } from "lucide-react";
@@ -12,23 +12,56 @@ export default function PolicyDecisionsPage() {
   const [activeReasoningData, setActiveReasoningData] = useState<ReasoningChainData | undefined>(undefined);
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/policy-decisions")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((json) => {
+        if (!cancelled && Array.isArray(json?.actions)) setActions(json.actions);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const approvedCount = actions.filter((a) => a.approved).length;
   const pendingCount = actions.filter((a) => !a.approved).length;
 
-  const handleToggleApprove = (actionId: number) => {
+  const handleToggleApprove = async (actionId: number) => {
+    const current = actions.find((a) => a.id === actionId);
+    if (!current) return;
+
+    const nextApproved = !current.approved;
+
     setActions((prev) =>
-      prev.map((a) => {
-        if (a.id === actionId) {
-          const newStatus = !a.approved;
-          if (newStatus) {
-            setSuccessToast(`Policy Action "${a.title}" authorized.`);
-            setTimeout(() => setSuccessToast(null), 3500);
-          }
-          return { ...a, approved: newStatus };
-        }
-        return a;
-      })
+      prev.map((a) => (a.id === actionId ? { ...a, approved: nextApproved } : a))
     );
+
+    if (nextApproved) {
+      setSuccessToast(`Policy Action "${current.title}" authorized.`);
+      setTimeout(() => setSuccessToast(null), 3500);
+    }
+
+    try {
+      const res = await fetch(`/api/policy-decisions/${actionId}/authorize`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved: nextApproved }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+
+      const json = await res.json();
+      if (json?.action) {
+        setActions((prev) =>
+          prev.map((a) =>
+            a.id === actionId ? { ...a, approved: Boolean(json.action.approved) } : a
+          )
+        );
+      }
+    } catch {
+      // Keep the optimistic state so the page remains usable if the API is unreachable.
+    }
   };
 
   const handleViewEvidence = (action: GovernmentPolicyAction) => {

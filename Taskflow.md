@@ -4,7 +4,33 @@
 
 | Site  | Problem Statement | Frontend | Backend | Status    |
 |-------|-------------------|----------|---------|-----------|
-| SkillBridge | SIH 26134 - Ministry | Complete | Complete | Complete |
+| SkillBridge | SIH 26134 - Ministry | Complete | In Progress | In Progress |
+
+---
+
+## Backend Completion (2026-12-02)
+
+> Scope: production Next.js `/api/*` layer only. The UI is frozen as merged in PR #9; no visual changes were made.
+> The FastAPI app under `backend/` remains an optional reference prototype, not the production backend.
+
+### Completed
+- [x] Added `frontend/src/lib/server-store.ts` as the server-side data layer with file-backed JSON persistence (`.data/skillbridge-store.json`) locally and an in-memory fallback on Vercel.
+- [x] Added production API routes: `/api/health`, `/api/courses` (search + status filters), `/api/courses/[id]`, `/api/courses/[id]/update-status`, `/api/employers` (GET + POST), `/api/skill-gaps`, `/api/skill-gaps/simulate`, `/api/curriculum-audit`, `/api/policy-decisions`, `/api/policy-decisions/[id]/authorize`, `/api/districts`, `/api/career-pathways`, `/api/capacity-planner`, `/api/placement-analytics`, `/api/dashboard`.
+- [x] Persisted course status/alignment overrides, employer registrations, curriculum audits, and policy approvals across requests and dev-server restarts.
+- [x] Wired `CourseModal` and `EmployerModal` mutations from `http://localhost:8000/...` to relative `/api/...` paths so they work in production.
+- [x] Wired `/policy-decisions` to load from `/api/policy-decisions` and persist approvals through `/api/policy-decisions/[id]/authorize` (optimistic UI with safe fallback).
+- [x] Fixed oversupplied-skill simulation to report `0%` reduction instead of a negative percentage.
+- [x] Added `.data/` to `.gitignore`.
+- [x] Verified `npm run build` is green; smoke-tested every endpoint including mutations, policy authorization, and persistence across a server restart.
+
+### Remaining backend backlog
+- [ ] Production database or KV store (Vercel's filesystem is ephemeral; current fallback resets on cold starts).
+- [ ] Server-side authentication and sessions (currently demo-grade `localStorage` auth in `AuthContext.tsx`).
+- [ ] Server-side profile and wishlist persistence (currently `localStorage` keys per user).
+- [ ] Move the 4-stage curriculum audit and 9-lever policy simulator fully server-side (currently client-side calculations).
+- [ ] API contract tests (route handler unit/integration) and CI gating on `npm run build`.
+- [ ] Decide the FastAPI prototype's fate (keep as reference vs. remove) and harden CORS if it stays.
+- [ ] Add request validation/rate limiting for public POST routes and structured server logging/observability.
 
 ---
 
@@ -322,3 +348,5 @@ every commit must keep `npm run build` green; teammates + agents work on the sam
 - Fixed BUG-019: `getStoredUsers()` now validates `JSON.parse` output is an array of well-shaped users (malformed/legacy stored data returns `[]` instead of crashing `.find`); the restored-session `JSON.parse` is shape-checked (invalid sessions are dropped); `forgotPassword` no longer reveals whether an account exists (always returns success, communicated to the user via the existing "If an account exists…" copy) — hash algorithm stays demo-grade but is now documented as such.
 - Fixed BUG-021: light-theme contrast systemic pass via new globals.css remaps (scoped to `html[data-theme="light"]`) — accent 300/400/500 text and `fit-*` text flip to 700-level shades, colored `bg-*-950/900` chips become light tinted panels, `.badge-*` labels darken, `.text-fit-gradient` gets a darker palette, and the always-dark navbar/footer re-assert their bright accents. No JSX edits: 472+ touchpoints handled in one CSS block.
 - Fixed BUG-027–BUG-031 (2026-12-01 anti-slop & accessibility overhaul on branch `fix/anti-slop-ui-overhaul`): replaced invalid `composes:` badge rules with real token declarations + dark `--status-*` tokens; fixed React Rules-of-Hooks early returns in `CourseModal` and `EmployerModal`; extracted shared accessible `ui/Modal` (Escape/backdrop/ARIA) and `ui/BrandMark`; fixed zero-height bars and wishlist count on `/my-dashboard`; migrated `FitonistKpiCard` and all remaining legacy pages (`capacity-planner`, `policy-decisions`, `placement-analytics`, `employers`, `curriculum-advisor`, `wishlist`, `login`, `register`, `forgot-password`, `not-found`) and modals onto semantic design tokens; converted clickable `<div>`s to native `<button>`s on `/dashboard`, `/district-plans`, `/career-pathways`, `/skill-matrix`; deleted the obsolete `globals.css` light-mode remap block; verified across 108 Playwright runs (18 routes × 2 themes × 3 viewports) + 200% zoom with 0 overflows, 0 broken badges, 0 clickable divs, and 0 console errors.
+- Backend parity (2026-12-02): built `frontend/src/lib/server-store.ts` and replaced the five read-only Next API handlers with a full `/api/*` layer (health, courses search/status/detail, course status updates, employers GET/POST, skill gaps + simulation, curriculum audit, policy decisions + authorization, districts, career pathways, capacity planner, placement analytics, dashboard). Mutations persist to `.data/skillbridge-store.json` locally and fall back to memory on Vercel.
+- Fixed BUG-032: production mutations in `CourseModal` and `EmployerModal` posted to `http://localhost:8000`, so course updates and employer registrations silently fell back to local-only state on the deployed site; both now call relative `/api/...` routes, and `/policy-decisions` now loads and persists approvals through the API.

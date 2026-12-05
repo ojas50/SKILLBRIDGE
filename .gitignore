@@ -17,6 +17,9 @@ dist/
 *.sqlite
 *.log
 
+# Local API mutation store (dev only)
+.data/
+
 # Environment
 .env
 .env.local

@@ -57,7 +57,7 @@ export default function EmployerModal({
     };
 
     try {
-      const res = await fetch("http://localhost:8000/api/employers", {
+      const res = await fetch("/api/employers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
